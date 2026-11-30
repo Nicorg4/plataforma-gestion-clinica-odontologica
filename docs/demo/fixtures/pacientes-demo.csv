@@ -1,0 +1,5 @@
+nombre;apellido;tipo_documento;documento;fecha_nacimiento;telefono;email;direccion
+Lucas;Herrera;DNI;99000011;14/02/1993;11 5555-0111;lucas.herrera@example.com;Calle Demo 101
+Camila;Ríos;DNI;99000012;30/07/1988;11 5555-0112;;
+Martina;Quiroga;DNI;99000001;12/04/1990;11 5555-0101;;
+Sin;;DNI;99000013;01/01/2000;11 5555-0113;;
