@@ -1,0 +1,27 @@
+@startuml C4_Dinamico_Cobro
+!include <C4/C4_Dynamic>
+LAYOUT_WITH_LEGEND()
+title Dinámico - Registrar un cobro en la cuenta del paciente
+
+Person(reception, "Recepción")
+Container(spa, "Interfaz web", "React")
+Container(proxy, "Proxy HTTPS", "Caddy 2")
+Container_Boundary(api, "API y procesos") {
+  Component(pipeline, "Canal HTTP", "Middleware")
+  Component(access, "Control de acceso", "requirePermission")
+  Component(money, "Dinero", "billing.service")
+  Component(audit, "Registro de auditoría", "audit.service")
+}
+ContainerDb(db, "Base de datos", "PostgreSQL 16")
+
+Rel(reception, spa, "Completa Registrar pago")
+Rel(spa, proxy, "POST /api/patients/{id}/payments con cookie sid y X-CSRF-Token", "HTTPS")
+Rel(proxy, pipeline, "Reenvía", "HTTP")
+Rel(pipeline, db, "Resuelve la sesión y los permisos del usuario", "SQL")
+Rel(pipeline, access, "Verifica Origin y CSRF")
+Rel(access, money, "payments:create presente: valida con Zod y llama al servicio")
+Rel(money, db, "Transacción: bloquea al paciente, inserta Payment y PaymentAllocation", "SQL")
+Rel(money, audit, "PAYMENT_RECORDED sin datos sensibles")
+Rel(audit, db, "Inserta en AuditLog (solo agregado)", "SQL")
+Rel(money, spa, "Cuenta con saldo derivado", "JSON")
+@enduml
