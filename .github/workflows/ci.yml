@@ -107,6 +107,8 @@ jobs:
       - run: docker compose up -d --build --wait
       - name: health a traves del proxy
         run: curl -ksf https://localhost/api/health
+      - name: cabeceras del proxy
+        run: node infra/checks/proxy-headers.mjs
       - name: logs si falla
         if: failure()
         run: docker compose logs --no-color
