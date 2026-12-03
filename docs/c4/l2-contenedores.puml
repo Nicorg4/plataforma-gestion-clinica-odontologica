@@ -3,24 +3,26 @@
 LAYOUT_WITH_LEGEND()
 title Nivel 2 - Contenedores
 
-Person(users, "Usuarios", "Administrador, Odontólogo y Recepcionista desde PC, tablet o celular en la LAN")
-Person_Ext(remote, "Acceso remoto", "Stretch: dispositivo externo por WireGuard")
+Person(staff, "Personal del consultorio", "Administración, odontólogos y recepción, desde PC, tablet o celular en la red local")
+System_Ext(whatsapp, "WhatsApp", "Se abre en el dispositivo de recepción con un enlace")
 
-System_Boundary(sgo, "Servidor Ubuntu - Docker Compose") {
-  Container(proxy, "Reverse Proxy", "Caddy", "Termina TLS. Enruta / al frontend y /api al backend")
-  Container(web, "Web Frontend", "Next.js, React, TypeScript", "UI responsive. El navegador consume la API REST")
-  Container(api, "Backend API", "Node.js, Express, TypeScript, Prisma", "Reglas de negocio, autorización, sesiones, auditoría y jobs de backup")
-  ContainerDb(db, "PostgreSQL", "PostgreSQL 16", "Datos, sesiones, auditoría y metadatos de archivos")
-  ContainerDb(files, "Clinical File Storage", "Volumen Docker", "PDF/JPG/PNG clínicos fuera de carpeta pública")
+System_Boundary(sgo, "Sistema de Gestión Odontológica") {
+  Container(spa, "Interfaz web", "React 19, TanStack Query, se ejecuta en el navegador", "Pantallas por rol, recorridos guiados, agenda FullCalendar. Llama a la API con cookie de sesión y token CSRF.")
+  Container(web, "Servidor web", "Next.js 16, Node.js", "Entrega las páginas y los recursos de la interfaz.")
+  Container(proxy, "Proxy HTTPS", "Caddy 2", "Termina TLS y enruta: /api al backend, el resto al servidor web. Un solo origen, sin CORS.")
+  Container(api, "API y procesos", "Node.js 22, Express 5, TypeScript, Prisma 7, Zod", "Reglas de negocio, autorización, sesiones, auditoría, archivos, backups programados y restauración.")
+  ContainerDb(db, "Base de datos", "PostgreSQL 16", "Datos, sesiones, auditoría y ajustes. Restricciones e integridad en la base.")
+  ContainerDb(files, "Archivos clínicos", "Carpeta en el sistema de archivos", "PDF, JPG y PNG con nombre interno aleatorio, fuera de lo público.")
+  ContainerDb(backups, "Backups", "Carpeta en el sistema de archivos", "Paquetes tar con dump, archivos y manifest, y su historial.")
 }
 
-System_Ext(backupDest, "Destino de backups", "Volumen o disco separado")
-
-Rel(users, proxy, "Usa", "HTTPS, LAN")
-Rel(remote, proxy, "Usa", "HTTPS sobre VPN (stretch)")
-Rel(proxy, web, "Sirve la interfaz", "HTTP")
-Rel(proxy, api, "Reenvía /api", "HTTP, REST/JSON")
-Rel(api, db, "Lee y escribe", "SQL / Prisma")
-Rel(api, files, "Guarda y sirve archivos tras autorizar", "Filesystem")
-Rel(api, backupDest, "Escribe backups y los lee al restaurar", "Filesystem")
+Rel(staff, spa, "Usa", "navegador")
+Rel(spa, proxy, "Pide páginas y llama a la API", "HTTPS, JSON")
+Rel(proxy, web, "Reenvía las páginas", "HTTP")
+Rel(proxy, api, "Reenvía /api/*", "HTTP, REST/JSON")
+Rel(web, spa, "Entrega la interfaz")
+Rel(api, db, "Lee y escribe", "SQL con Prisma, TCP 5432")
+Rel(api, files, "Guarda y lee tras autorizar", "sistema de archivos")
+Rel(api, backups, "Escribe, lista y restaura", "pg_dump, pg_restore, tar")
+Rel(spa, whatsapp, "Abre el chat con el mensaje", "enlace wa.me")
 @enduml

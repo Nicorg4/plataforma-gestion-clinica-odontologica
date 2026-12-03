@@ -43,6 +43,8 @@ npm run dev            # http://localhost:3000
 
 En desarrollo, Next reenvía `/api` al backend.
 
+Ver también la [demo mínima reproducible](docs/demo/README.md), los [flujos por rol](docs/flows/README.md) y la [guía C4](docs/c4/guide.md). La instalación completa en Ubuntu nuevo sigue pendiente de validación.
+
 Para cargar datos de demostración (pacientes, turnos, notas, prestaciones y pagos sintéticos) en una instalación recién configurada y vacía:
 
 ```bash
@@ -50,7 +52,7 @@ cd backend
 npm run demo:seed
 ```
 
-Los archivos clínicos se guardan en `FILES_DIR` (por defecto `backend/data/files` en desarrollo y un volumen de Docker en producción), con un máximo de `FILE_MAX_MB` megas por archivo.
+Los archivos clínicos se guardan en `FILES_DIR` (por defecto `backend/data/files` en desarrollo y un volumen de Docker en producción), con el menor límite entre Configuración y el tope `FILE_MAX_MB` del servidor.
 
 Para instalar en un servidor Ubuntu del consultorio, ver [docs/deployment.md](docs/deployment.md) (incluye el script `infra/deploy/install.sh`).
 
@@ -91,11 +93,7 @@ La CI verifica que ambos estén al día.
 
 ## Flujo de trabajo
 
-Se trabaja de a dos con tres tipos de rama:
-
-- `main`: producción. Solo recibe pull requests desde `develop`, y cada MVP se etiqueta (`mvp-1`, `mvp-2`, ...).
-- `develop`: integración y pruebas. Es lo que se levanta para el testeo manual.
-- `feature/*` y `fix/*`: salen de `develop` y vuelven por pull request con la CI en verde.
+Los cambios se revisan en PRs desde ramas de trabajo. Las ramas de frontend y documentación pueden apuntar a la rama de la que dependen hasta integrar sus APIs. Se conservan los autores y referencias de origen de los cambios importados. La integración y publicación requieren revisión del conjunto definitivo.
 
 Antes de cada commit:
 
@@ -118,7 +116,7 @@ Antes de integrar código que llega de otra persona se revisa el diff y se corre
 backend/    API REST (Node.js, Express, Prisma)
 frontend/   interfaz web (Next.js)
 infra/      configuración del proxy
-docs/       arquitectura, C4, modelo de datos, OpenAPI, deployment
+docs/       arquitectura, C4, flujos, demo, modelo de datos, OpenAPI, deployment
 ```
 
 ## Licencia

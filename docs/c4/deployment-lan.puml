@@ -1,0 +1,41 @@
+@startuml C4_Despliegue_LAN
+!include <C4/C4_Deployment>
+LAYOUT_WITH_LEGEND()
+title Despliegue - Instalación en la red local del consultorio
+
+Deployment_Node(client, "Puesto de trabajo", "PC, tablet o celular en la LAN") {
+  Deployment_Node(browser, "Navegador", "Chrome, Edge o Firefox") {
+    Container(spa, "Interfaz web", "React", "Se descarga del servidor y llama a la API")
+  }
+}
+
+Deployment_Node(server, "Servidor del consultorio", "Ubuntu Server, Docker Engine y Compose v2") {
+  Deployment_Node(net, "Red interna de Compose", "red bridge por defecto del proyecto sgo") {
+    Deployment_Node(proxyNode, "Servicio proxy", "Contenedor caddy:2, puertos 80 y 443 publicados") {
+      Container(proxy, "Proxy HTTPS", "Caddy 2", "tls internal o certificado propio; volúmenes caddy_data y caddy_config")
+    }
+    Deployment_Node(webNode, "Servicio frontend", "Contenedor Node 22, puerto interno 3000") {
+      Container(web, "Servidor web", "Next.js 16 standalone")
+    }
+    Deployment_Node(apiNode, "Servicio backend", "Contenedor Node 22 con cliente PostgreSQL 16, puerto interno 4000") {
+      Container(api, "API y procesos", "Express 5 y Prisma 7", "Aplica migraciones al arrancar")
+    }
+    Deployment_Node(dbNode, "Servicio postgres", "Contenedor postgres:16-bookworm, 5432 solo en 127.0.0.1") {
+      ContainerDb(db, "Base de datos", "PostgreSQL 16", "Volumen pgdata")
+    }
+  }
+  Deployment_Node(volFiles, "Volumen clinical_files", "Volumen Docker en el disco del servidor") {
+    ContainerDb(files, "Archivos clínicos", "Sistema de archivos")
+  }
+  Deployment_Node(volBackups, "Volumen backups", "Volumen Docker; por defecto en el mismo disco") {
+    ContainerDb(backups, "Backups", "Sistema de archivos")
+  }
+}
+
+Rel(spa, proxy, "HTTPS", "443 en la LAN")
+Rel(proxy, web, "HTTP", "frontend:3000")
+Rel(proxy, api, "HTTP /api/*", "backend:4000")
+Rel(api, db, "SQL", "postgres:5432")
+Rel(api, files, "Lee y escribe", "/app/data/files")
+Rel(api, backups, "Escribe y lee", "/app/backups")
+@enduml

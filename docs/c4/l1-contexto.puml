@@ -3,20 +3,18 @@
 LAYOUT_WITH_LEGEND()
 title Nivel 1 - Contexto del Sistema de Gestión Odontológica
 
-Person(admin, "Administrador", "Configura usuarios, sedes, prácticas y coberturas. Audita y gestiona backups. Sin acceso clínico.")
-Person(dentist, "Odontólogo", "Registra historia clínica, odontograma, archivos y prestaciones.")
-Person(recep, "Recepcionista", "Gestiona pacientes, agenda, confirmaciones y cobros. Sin acceso clínico.")
+Person(admin, "Administrador", "Usuarios, sedes, ajustes del consultorio, auditoría y backups. Sin acceso clínico.")
+Person(dentist, "Odontólogo", "Historia clínica, odontograma, archivos y plan de tratamiento. No cobra ni ve importes.")
+Person(reception, "Recepción", "Pacientes, agenda, recordatorios, prestaciones, cobros, caja, coberturas y reportes. Sin acceso clínico.")
+Person_Ext(patient, "Paciente", "No usa el sistema. Recibe recordatorios que recepción le envía por WhatsApp o por teléfono.")
 
-System(sgo, "Sistema de Gestión Odontológica", "Aplicación web para la gestión integral del consultorio. Opera en la LAN de la organización.")
+System(sgo, "Sistema de Gestión Odontológica", "Aplicación web de un consultorio, instalada en un servidor de su red local.")
 
-System_Ext(backupDest, "Destino de backups", "Disco o NAS separado del almacenamiento principal")
-System_Ext(mp, "Mercado Pago", "Stretch: sandbox de cobros")
-System_Ext(arca, "ARCA", "Stretch: facturación electrónica en homologación")
+System_Ext(whatsapp, "WhatsApp", "Abierto por el navegador de recepción con un enlace wa.me y el mensaje escrito. Sin integración con el servidor.")
 
 Rel(admin, sgo, "Administra y audita", "HTTPS")
 Rel(dentist, sgo, "Registra la atención clínica", "HTTPS")
-Rel(recep, sgo, "Gestiona pacientes, turnos y cobros", "HTTPS")
-Rel(sgo, backupDest, "Escribe y restaura backups")
-Rel(sgo, mp, "Consulta pagos (opcional)", "HTTPS")
-Rel(sgo, arca, "Emite comprobantes (opcional)", "HTTPS")
+Rel(reception, sgo, "Gestiona pacientes, turnos y cobros", "HTTPS")
+Rel(reception, whatsapp, "Envía el recordatorio que el sistema prepara", "enlace wa.me")
+Rel(whatsapp, patient, "Entrega el mensaje")
 @enduml

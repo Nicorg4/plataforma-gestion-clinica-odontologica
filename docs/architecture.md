@@ -2,7 +2,7 @@
 
 Aplicación web cliente-servidor con frontend y backend separados, comunicados por REST sobre HTTPS. El backend es un monolito modular. Una instalación pertenece a una única organización.
 
-Los diagramas C4 están en [`c4/`](c4/) (contexto, contenedores y componentes del backend) y el modelo de datos en [`erd.md`](erd.md).
+Los diagramas C4 están en [`c4/`](c4/) (contexto, contenedores, componentes, despliegue y recorrido de un cobro), con [guía de lectura](c4/guide.md) y [flujos de uso](flows/README.md); el modelo de datos está en [`erd.md`](erd.md).
 
 ## Stack
 
@@ -27,7 +27,7 @@ Frontend y API se sirven desde el mismo origen a través del proxy, por lo que n
 
 ## Backend
 
-Cada módulo sigue el flujo `route → controller → service → repository (Prisma)`. Las reglas de dominio (disponibilidad, solapamiento, saldo, permisos) son funciones puras dentro de `domain/`, testeables sin base de datos ni HTTP.
+Cada módulo suele tener rutas con handlers en línea, servicio con reglas y acceso a Prisma, esquemas Zod y documentación OpenAPI. Solo auth, health y users separan un controlador, y solo users tiene un repositorio. Las reglas de dominio (disponibilidad, solapamiento, saldo, permisos) son funciones puras dentro de `domain/`, testeables sin base de datos ni HTTP.
 
 ```text
 backend/src/
@@ -57,7 +57,7 @@ Logs estructurados en JSON con un `X-Request-Id` generado por el servidor. Los e
 ## Seguridad
 
 - **Contraseñas:** Argon2id (19 MiB, t=2, p=1). Mínimo 10 caracteres, sin claves comunes ni el nombre de usuario. El login tarda lo mismo exista o no el usuario y responde con el mismo mensaje.
-- **Sesiones:** en PostgreSQL. La cookie `sid` (`HttpOnly`, `SameSite=Lax`, `Secure` en producción) lleva un token aleatorio de 32 bytes y en la base solo queda su hash. Vencen a las 8 horas de inactividad y a los 7 días en total. Desactivar un usuario o revocar sus sesiones las invalida en la siguiente solicitud. Sin JWT.
+- **Sesiones:** en PostgreSQL. La cookie `sid` (`HttpOnly`, `SameSite=Lax`, `Secure` en producción) lleva un token aleatorio de 32 bytes y en la base solo queda su hash. Vencen por inactividad según Configuración (8 horas por defecto) y a los 7 días en total. El health-check no renueva la sesión. El frontend descarta lecturas y datos de sesiones anteriores al cambiar de cuenta, permisos, módulos o sedes. Desactivar un usuario o revocar sus sesiones las invalida en la siguiente solicitud. Sin JWT.
 - **CSRF:** en toda escritura se verifica que el header `Origin` sea el de la aplicación y, si hay sesión, que llegue el token de la sesión en `X-CSRF-Token`.
 - **Fuerza bruta:** 10 intentos fallidos cada 15 minutos por usuario e IP (`429`), sin bloquear la cuenta.
 - **Información clínica completa:** perfil clínico (alertas, alergias, medicación, antecedentes) versionado de solo agregado; odontograma FDI (permanente y temporal) donde la condición de cada pieza o superficie se registra como hallazgo de solo agregado y el estado actual se deriva del último registro, separado de lo planificado (ítems del plan de tratamiento) y de lo realizado (prestaciones con pieza). Todo esto es solo para odontólogos y cada consulta queda auditada sin contenido.
@@ -77,8 +77,12 @@ Logs estructurados en JSON con un `X-Request-Id` generado por el servidor. Los e
 - **Control de facturación:** un turno atendido queda pendiente de cerrar hasta que se registra la prestación, se marca como sesión de un ítem del plan (tratamientos de varios turnos que se cobran una vez) o se cierra sin cargo con motivo. Los pendientes y los ítems realizados sin prestación se avisan en el inicio y en la caja.
 - **Mensajes sobre el paciente:** recepción, odontólogos y administración se dejan mensajes con autor y fecha, visibles en la ficha, en el turno y en el cobro. No se editan ni se borran: se archivan.
 - **Preferencias por usuario:** tema, orden del menú, pantalla de inicio y vista, horario e intervalo de la agenda, y sábados y domingos. Ocultar un fin de semana solo se permite si ningún profesional atiende ese día, y la agenda igual muestra los días con turnos o disponibilidad.
-- **Reportes:** APIs de turnos por estado y profesional (con ausentismo), cobranzas por día y medio de pago, prestaciones por profesional y práctica, y saldos pendientes. Administración y recepción consultan reportes administrativos de la organización. Los turnos y las prestaciones admiten filtros por período, sede y profesional; las cobranzas se agrupan por período. Las pantallas y la exportación de reportes se incorporan en otra entrega.
+- **Reportes:** APIs de turnos por estado y profesional (con ausentismo), cobranzas por día y medio de pago, prestaciones por profesional y práctica, y saldos pendientes. Administración y recepción consultan reportes administrativos de la organización. Los turnos y las prestaciones admiten filtros por período, sede y profesional; las cobranzas se agrupan por período. La pantalla `/reports` permite consultarlos y exportarlos con neutralización de fórmulas y controles iniciales.
 - **Importación de pacientes:** CSV (plantilla descargable, separador punto y coma o coma) con vista previa y errores por fila antes de importar; se omiten las filas inválidas, los documentos repetidos y los pacientes que ya existen.
-- **Recordatorios:** API de bandeja interna con un aviso por turno del día elegido, limitada a las sedes autorizadas. Genera el texto y un enlace de WhatsApp; la aplicación no envía mensajes automáticamente. El estado de envío lo registra un operador y la confirmación actualiza el turno. Las pantallas se incorporan en otra entrega.
+- **Recordatorios:** API de bandeja interna con un aviso por turno del día elegido, limitada a las sedes autorizadas. Genera el texto y un enlace de WhatsApp; la aplicación no envía mensajes automáticamente. El estado de envío lo registra un operador y la confirmación actualiza el turno. La bandeja `/reminders` usa el contacto vigente, ofrece llamada sin WhatsApp y exige registro manual; rechaza avisos cancelados o de otro día.
 - **Agenda:** cada profesional tiene un horario semanal por sede (en la zona horaria del consultorio) y excepciones con fecha: vacaciones, ausencias y bloqueos impiden dar turnos y un horario extraordinario los habilita. Un turno fuera del horario semanal o de una práctica que el profesional no tiene habilitada no se bloquea: el backend responde con advertencias y hay que confirmarlas, y la confirmación queda auditada. Solo administración puede dar un turno cuando el profesional está de vacaciones, ausente o bloqueado, con motivo y auditado. Nada permite superponer turnos de un mismo profesional, que sigue garantizando la base. Las excepciones no se borran: se revocan.
 - No hay borrado físico: los usuarios y las sedes se desactivan; los datos clínicos y los pagos se corrigen con una corrección o una anulación.
+
+Los flujos de configuración, búsqueda global, ayuda y acciones rápidas están disponibles en la interfaz. Los módulos opcionales están apagados en instalaciones nuevas y la migración conserva la compatibilidad de instalaciones existentes. Los guardados por sección mantienen ediciones pendientes y detectan cambios concurrentes.
+
+Para los límites, mantenimiento y reintento persistente de restores, ver [backup-recovery.md](backup-recovery.md): solo se admite una instancia de backend. La retención conserva los intentos del horario actual y el scheduler permite tres intentos totales, también ante fallos de preparación. El despliegue descrito en Ubuntu aún requiere prueba completa en una máquina nueva.
