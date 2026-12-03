@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react'
+import { ChevronLeft, ChevronRight, MessageCircle, Phone } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -117,6 +117,12 @@ export default function RemindersPage() {
                   >
                     <MessageCircle className="size-4" aria-hidden />
                     {reminder.status === 'SENT' ? 'Reabrir WhatsApp' : 'Enviar por WhatsApp'}
+                  </a>
+                )}
+                {!reminder.whatsappUrl && reminder.status === 'PENDING' && reminder.phone && (
+                  <a href={`tel:${reminder.phone.replace(/[^\d+]/g, '')}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                    <Phone className="size-4" aria-hidden />
+                    Llamar
                   </a>
                 )}
                 {(reminder.status === 'PENDING' || reminder.status === 'SENT') && reminder.appointment.status !== 'CANCELLED' && (

@@ -91,6 +91,8 @@ it('usa el contacto corregido, permite llamada sin WhatsApp y oculta acciones so
   mount(RemindersPage, ['appointments:manage'])
   expect(await screen.findByText(/El paciente no usa WhatsApp/)).toBeVisible()
   expect(screen.queryByRole('link', { name: 'Enviar por WhatsApp' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Llamar' })).toHaveAttribute('href', 'tel:1169998888')
+  expect(screen.getAllByRole('link', { name: 'Llamar' })).toHaveLength(1)
   expect(screen.getAllByRole('button', { name: 'Registrar envío / llamada' })).toHaveLength(1)
   expect(screen.getAllByRole('button', { name: 'Confirmó' })).toHaveLength(1)
   expect(screen.getByText(/El turno se reprogramó/)).toBeVisible()

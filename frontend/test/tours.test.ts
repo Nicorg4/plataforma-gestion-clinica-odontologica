@@ -18,7 +18,8 @@ describe('recorridos guiados', () => {
     expect(titulos('agenda', ['appointments:read'])).not.toContain('Dar un turno')
     expect(titulos('agenda', ['appointments:read', 'appointments:manage'])).toContain('Dar un turno')
     expect(titulos(ONBOARDING_TOUR, [])).not.toContain('Buscador de pacientes')
-    expect(titulos('settings', ['organization:manage'])).toEqual(['Tus preferencias'])
+    expect(titulos('settings', [])).toEqual(['Tus preferencias'])
+    expect(titulos('settings', ['organization:manage'])).toEqual(['Tus preferencias', 'Módulos'])
   })
 })
 
