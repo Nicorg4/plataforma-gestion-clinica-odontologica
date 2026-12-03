@@ -63,6 +63,27 @@ describe('pantalla de auditoria', () => {
     expect(JSON.stringify(lista)).not.toContain('Dolor en pieza 36')
   })
 
+  it('los eventos de los items del plan dicen de que paciente son', async () => {
+    const practica = await db.practice.create({
+      data: { organizationId: (await db.organization.findFirstOrThrow()).id, code: 'LIM', name: 'Limpieza', basePrice: '1000.00' },
+    })
+    const plan = (await as(app, odontologo).post(`/api/patients/${pacienteId}/treatment-plans`, { title: 'Plan general' }).expect(201))
+      .body as { id: string }
+    const conItem = (await as(app, odontologo).post(`/api/patients/${pacienteId}/treatment-plans/${plan.id}/items`, { practiceId: practica.id }).expect(201))
+      .body as { items: { id: string }[] }
+    const itemId = conItem.items[0]?.id ?? ''
+    await as(app, odontologo).post(`/api/patients/${pacienteId}/treatment-plans/${plan.id}/items/${itemId}/start`).expect(200)
+    await as(app, odontologo).post(`/api/patients/${pacienteId}/treatment-plans/${plan.id}/items/${itemId}/start`).expect(409)
+    const eventos = await db.auditLog.findMany({ where: { action: 'TREATMENT_ITEM_STARTED', entityId: itemId } })
+    expect(eventos).toHaveLength(1)
+    expect(eventos[0]?.metadata).toEqual({ planId: plan.id })
+    const lista = (await as(app, admin).get('/api/audit').expect(200)).body as { items: { action: string; subject: string | null }[] }
+    const paciente = await db.patient.findUniqueOrThrow({ where: { id: pacienteId } })
+    const esperado = `Plan de tratamiento de ${paciente.lastName}, ${paciente.firstName}`
+    expect(lista.items.find((item) => item.action === 'TREATMENT_ITEM_ADDED')?.subject).toBe(esperado)
+    expect(lista.items.find((item) => item.action === 'TREATMENT_ITEM_STARTED')?.subject).toBe(esperado)
+  })
+
   it('recepcion y odontologos no acceden', async () => {
     expect((await as(app, recepcion).get('/api/audit')).status).toBe(403)
     expect((await as(app, odontologo).get('/api/audit')).status).toBe(403)

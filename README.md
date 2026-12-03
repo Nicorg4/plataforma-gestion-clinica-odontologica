@@ -45,12 +45,14 @@ En desarrollo, Next reenvía `/api` al backend.
 
 Ver también la [demo mínima reproducible](docs/demo/README.md), los [flujos por rol](docs/flows/README.md) y la [guía C4](docs/c4/guide.md). La instalación completa en Ubuntu nuevo sigue pendiente de validación.
 
-Para cargar datos de demostración (pacientes, turnos, notas, prestaciones y pagos sintéticos) en una instalación recién configurada y vacía:
+Para cargar la demo ampliada (30 pacientes con fecha de nacimiento, turnos, notas, prestaciones, pagos, coberturas y planes de tratamiento sintéticos) en una instalación recién configurada y vacía:
 
 ```bash
 cd backend
 npm run demo:seed
 ```
+
+La demo activa el módulo de coberturas y carga convenios, afiliaciones, una liquidación en borrador, cotización USD, mensajes del equipo y hallazgos del odontograma. Es una carga alternativa a la demo mínima: cada una necesita su propia instalación vacía. Repetirla después de cargar pacientes se rechaza; un fallo intermedio puede dejar datos parciales y requiere revisar el error antes de preparar otro entorno ficticio. No ejecutar ambos seeds simultáneamente.
 
 Los archivos clínicos se guardan en `FILES_DIR` (por defecto `backend/data/files` en desarrollo y un volumen de Docker en producción), con el menor límite entre Configuración y el tope `FILE_MAX_MB` del servidor.
 

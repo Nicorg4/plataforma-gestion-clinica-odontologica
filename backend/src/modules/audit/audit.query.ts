@@ -30,7 +30,7 @@ async function describeSubjects(db: Db, organizationId: string, rows: Row[], tim
   }
   const day = (date: Date) => isoDay(date).split('-').reverse().join('/')
   const org = { organizationId }
-  const [patients, appointments, services, payments, users, practices, professionals, liquidations, notes, coverages, entries, files, plans, providers, branches] =
+  const [patients, appointments, services, payments, users, practices, professionals, liquidations, notes, coverages, entries, files, plans, items, providers, branches] =
     await Promise.all([
       loadIf([...idsOf(rows, 'Patient'), ...metaIds(rows, 'patientId')], (ids) => db.patient.findMany({ where: { ...org, id: { in: ids } }, select: { id: true, ...name.select } })),
       loadIf(idsOf(rows, 'Appointment'), (ids) => db.appointment.findMany({ where: { ...org, id: { in: ids } }, select: { id: true, startsAt: true, patient: name } })),
@@ -45,6 +45,7 @@ async function describeSubjects(db: Db, organizationId: string, rows: Row[], tim
       loadIf(idsOf(rows, 'ClinicalEntry'), (ids) => db.clinicalEntry.findMany({ where: { id: { in: ids }, patient: org }, select: { id: true, patient: name } })),
       loadIf(idsOf(rows, 'ClinicalFile'), (ids) => db.clinicalFile.findMany({ where: { id: { in: ids }, patient: org }, select: { id: true, patient: name } })),
       loadIf(idsOf(rows, 'TreatmentPlan'), (ids) => db.treatmentPlan.findMany({ where: { ...org, id: { in: ids } }, select: { id: true, patient: name } })),
+      loadIf(idsOf(rows, 'TreatmentItem'), (ids) => db.treatmentItem.findMany({ where: { id: { in: ids }, plan: org }, select: { id: true, plan: { select: { patient: name } } } })),
       loadIf(idsOf(rows, 'CoverageProvider'), (ids) => db.coverageProvider.findMany({ where: { ...org, id: { in: ids } }, select: { id: true, name: true } })),
       loadIf(idsOf(rows, 'Branch'), (ids) => db.branch.findMany({ where: { ...org, id: { in: ids } }, select: { id: true, name: true } })),
     ])
@@ -62,6 +63,7 @@ async function describeSubjects(db: Db, organizationId: string, rows: Row[], tim
     ClinicalEntry: new Map(entries.map((e) => [e.id, `Historia clínica de ${patientName(e.patient)}`])),
     ClinicalFile: new Map(files.map((f) => [f.id, `Archivo clínico de ${patientName(f.patient)}`])),
     TreatmentPlan: new Map(plans.map((p) => [p.id, `Plan de tratamiento de ${patientName(p.patient)}`])),
+    TreatmentItem: new Map(items.map((i) => [i.id, `Plan de tratamiento de ${patientName(i.plan.patient)}`])),
     CoverageProvider: new Map(providers.map((p) => [p.id, p.name])),
     Branch: new Map(branches.map((b) => [b.id, b.name])),
   }

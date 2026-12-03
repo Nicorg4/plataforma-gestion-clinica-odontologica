@@ -187,6 +187,7 @@ export async function startItem(db: Db, actor: AuthContext, patientId: string, p
     const item = findItemOrFail(plan, itemId)
     if (item.status !== 'PLANNED') throw new AppError(409, 'ITEM_NOT_PLANNED', 'Solo se inicia un ítem pendiente')
     await tx.treatmentItem.update({ where: { id: itemId }, data: { status: 'IN_PROGRESS' } })
+    await audit(tx, actor, { action: 'TREATMENT_ITEM_STARTED', entityType: 'TreatmentItem', entityId: itemId, metadata: { planId } })
     return reload(tx, actor, patientId, planId)
   })
 }

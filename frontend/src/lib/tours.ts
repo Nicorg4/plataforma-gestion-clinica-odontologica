@@ -249,7 +249,12 @@ const TOURS: Tour[] = [
         title: 'Tus preferencias',
         text: 'Tema, orden del menú, pantalla de inicio y cómo se ve la agenda. Se guardan en tu usuario.',
       },
-
+      {
+        target: 'settings-modules',
+        title: 'Módulos',
+        text: 'El administrador activa acá las funciones opcionales, como coberturas y liquidaciones.',
+        permission: 'organization:manage',
+      },
     ],
   },
   {

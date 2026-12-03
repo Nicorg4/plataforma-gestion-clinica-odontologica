@@ -53,6 +53,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   TREATMENT_ITEM_ADDED: 'Ítem de plan agregado',
   TREATMENT_ITEM_PRICED: 'Ítem cotizado',
   TREATMENT_PLAN_ACCEPTED: 'Presupuesto aceptado',
+  TREATMENT_ITEM_STARTED: 'Ítem iniciado',
   TREATMENT_ITEM_COMPLETED: 'Ítem realizado',
   TREATMENT_ITEM_CANCELLED: 'Ítem cancelado',
   SERVICE_RECORDED: 'Prestación registrada',

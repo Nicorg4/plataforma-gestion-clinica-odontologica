@@ -50,6 +50,18 @@ function setup(permissions: SessionUser['permissions'] = ['organization:manage',
 
 afterEach(() => vi.restoreAllMocks())
 
+it('ordena dentro de cada sección y conserva los límites de los grupos', async () => {
+  const { mount, put } = setup(['organization:manage', 'appointments:read', 'patients:read', 'users:manage', 'branches:manage'])
+  mount(<SettingsPage />)
+  expect(screen.getByRole('button', { name: 'Subir Inicio' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Bajar Pacientes' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Subir Usuarios' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Bajar Sedes' })).toBeDisabled()
+  expect(screen.queryByRole('button', { name: 'Subir Configuración' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Subir Pacientes' }))
+  await waitFor(() => expect(put).toHaveBeenCalledWith('/api/auth/preferences', { preferences: { menuOrder: ['/dashboard', '/patients', '/agenda', '/admin/users', '/admin/branches', '/settings'] } }))
+})
+
 it('separa permisos por sección y no consulta configuración sin permisos de ajustes', () => {
   const { mount, get } = setup(['appointments:manage'])
   mount()
